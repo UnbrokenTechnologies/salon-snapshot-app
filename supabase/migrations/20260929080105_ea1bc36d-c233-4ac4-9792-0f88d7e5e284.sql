@@ -1,0 +1,1 @@
+CREATE SCHEMA IF NOT EXISTS salon; GRANT ALL ON SCHEMA salon TO sandbox_exec; GRANT ALL ON SCHEMA salon TO service_role;
