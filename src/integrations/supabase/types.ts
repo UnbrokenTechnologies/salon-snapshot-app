@@ -20,7 +20,175 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      salon_access: { Args: { p_user: string }; Returns: Json }
+      salon_admin_overview: { Args: { p_branch: string }; Returns: Json }
+      salon_appointment_detail: {
+        Args: { p_appointment: string }
+        Returns: Json
+      }
+      salon_availability: {
+        Args: {
+          p_branch: string
+          p_date: string
+          p_staff?: string
+          p_variant_ids: string[]
+        }
+        Returns: Json
+      }
+      salon_branch_tz: { Args: { p_branch: string }; Returns: string }
+      salon_calendar: {
+        Args: { p_branch: string; p_date: string }
+        Returns: Json
+      }
+      salon_cash_action: {
+        Args: {
+          p_action: string
+          p_amount?: number
+          p_branch: string
+          p_reason?: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      salon_cash_register: { Args: { p_branch: string }; Returns: Json }
+      salon_catalogue: { Args: never; Returns: Json }
+      salon_catalogue_admin: { Args: { p_branch: string }; Returns: Json }
+      salon_claim_owner: {
+        Args: { p_full_name?: string; p_user: string }
+        Returns: Json
+      }
+      salon_clock: {
+        Args: { p_branch: string; p_staff: string }
+        Returns: Json
+      }
+      salon_confirm_booking: {
+        Args: { p_appointment: string; p_user?: string }
+        Returns: Json
+      }
+      salon_create_invoice: {
+        Args: {
+          p_appointment: string
+          p_branch: string
+          p_customer: string
+          p_lines: Json
+          p_user: string
+        }
+        Returns: Json
+      }
+      salon_customer_detail: {
+        Args: { p_customer: string; p_include_private?: boolean }
+        Returns: Json
+      }
+      salon_customers: {
+        Args: {
+          p_branch: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      salon_dashboard: {
+        Args: { p_branch: string; p_date: string }
+        Returns: Json
+      }
+      salon_expense_transition: {
+        Args: {
+          p_action: string
+          p_expense: string
+          p_reason?: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      salon_expenses: {
+        Args: {
+          p_branch: string
+          p_from?: string
+          p_limit?: number
+          p_offset?: number
+          p_status?: string
+          p_to?: string
+        }
+        Returns: Json
+      }
+      salon_hold_booking: {
+        Args: {
+          p_branch: string
+          p_customer_id: string
+          p_items: Json
+          p_note?: string
+          p_source?: string
+          p_starts_at: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      salon_inventory: { Args: { p_branch: string }; Returns: Json }
+      salon_invoice_detail: { Args: { p_invoice: string }; Returns: Json }
+      salon_invoices: {
+        Args: {
+          p_branch: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      salon_issue_invoice: {
+        Args: { p_invoice: string; p_user: string }
+        Returns: Json
+      }
+      salon_my_account: { Args: { p_user: string }; Returns: Json }
+      salon_pay_expense: {
+        Args: {
+          p_amount: number
+          p_expense: string
+          p_idempotency: string
+          p_method: string
+          p_reference: string
+        }
+        Returns: Json
+      }
+      salon_record_payment: {
+        Args: {
+          p_amount: number
+          p_branch: string
+          p_idempotency: string
+          p_invoice: string
+          p_method: string
+          p_reference: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      salon_save_expense: {
+        Args: { p_branch: string; p_payload: Json; p_user: string }
+        Returns: Json
+      }
+      salon_set_appointment_status: {
+        Args: {
+          p_appointment: string
+          p_reason?: string
+          p_status: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      salon_team: { Args: { p_branch: string }; Returns: Json }
+      salon_upsert_customer: {
+        Args: {
+          p_birth_date?: string
+          p_email: string
+          p_full_name: string
+          p_gender?: string
+          p_marketing?: boolean
+          p_phone: string
+          p_user: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
