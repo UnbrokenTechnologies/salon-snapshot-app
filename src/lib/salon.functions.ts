@@ -274,7 +274,7 @@ export const createInvoice = managed(
     lines: z
       .array(
         z.object({
-          line_type: z.enum(["service", "product", "plan", "adjustment"]),
+          line_type: z.enum(["service", "product", "package", "membership", "fee"]),
           description: z.string().min(1).max(200),
           quantity: z.number().positive(),
           unit_price: z.number().nonnegative(),
@@ -307,7 +307,7 @@ export const recordPayment = managed(
     branchId: z.string().uuid(),
     invoiceId: z.string().uuid(),
     amount: z.number().positive(),
-    method: z.enum(["cash", "card", "upi", "wallet", "bank_transfer", "other"]),
+    method: z.enum(["cash", "card", "upi", "bank_transfer"]),
     reference: z.string().max(80).optional().default(""),
     idempotencyKey: z.string().min(8).max(80),
   }),
@@ -391,7 +391,7 @@ export const payExpense = managed(
     branchId: z.string().uuid(),
     expenseId: z.string().uuid(),
     amount: z.number().positive(),
-    method: z.enum(["cash", "card", "upi", "wallet", "bank_transfer", "other"]),
+    method: z.enum(["cash", "card", "upi", "bank_transfer"]),
     reference: z.string().max(80).optional().default(""),
     idempotencyKey: z.string().min(8).max(80),
   }),
@@ -447,4 +447,13 @@ export const getAdminOverview = managed(branchOnly, (d, { rpc }) =>
 
 export const getAdminCatalogue = managed(branchOnly, (d, { rpc }) =>
   rpc<any>("salon_catalogue_admin", { p_branch: d.branchId }),
+);
+
+export const getAppointmentForCheckout = managed(
+  z.object({ branchId: z.string().uuid(), appointmentId: z.string().uuid() }),
+  async (d, { rpc }) => {
+    const appt = await rpc<any>("salon_appointment_detail", { p_appointment: d.appointmentId });
+    if (!appt || appt.branch_id !== d.branchId) throw new Error("NOT_FOUND");
+    return appt;
+  },
 );
