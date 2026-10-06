@@ -46,6 +46,7 @@ export const friendlyError = (error: unknown) => {
     AMOUNT_EXCEEDS_BALANCE: "The amount is more than the outstanding balance.",
     INVOICE_NOT_ISSUED: "Issue the invoice before recording a payment.",
     NOT_APPROVED: "Only approved expenses can be paid.",
+    ALREADY_INVOICED: "This appointment already has an invoice.",
     OWNER_EXISTS: "An owner account already exists for this salon.",
     SESSION_OPEN: "A cash session is already open.",
     NO_SESSION: "Open a cash session first.",
