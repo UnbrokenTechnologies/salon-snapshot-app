@@ -60,7 +60,7 @@ function BookPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (user) setDetails((d) => ({ ...d, email: d.email || user.email || "", fullName: d.fullName || (user.user_metadata?.full_name ?? "") }));
+    if (user) setDetails((d) => ({ ...d, email: d.email || user.email || "", fullName: d.fullName || (user.user_metadata?.["full_name"] ?? "") }));
   }, [user]);
 
   useEffect(() => {
@@ -115,7 +115,7 @@ function BookPage() {
         </ol>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_300px]">
-          <div className="surface p-6">
+          <div className="surface min-w-0 p-6">
             {isPending && <Skeleton className="h-60" />}
 
             {!isPending && step === 0 && (

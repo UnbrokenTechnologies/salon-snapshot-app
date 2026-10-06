@@ -191,7 +191,7 @@ function CalendarView({ branchId }: { branchId: string }) {
   const open = d.hours ? Number(d.hours.opens_at.slice(0, 2)) : 10;
   const close = d.hours ? Number(d.hours.closes_at.slice(0, 2)) : 20;
   const hours = Array.from({ length: Math.max(1, close - open) }, (_, i) => open + i);
-  const hourOf = (iso: string) => { const t = new Date(iso).toLocaleTimeString("en-GB", { timeZone: d.timezone, hour12: false }); const [h, mi] = t.split(":").map(Number); return h + mi / 60; };
+  const hourOf = (iso: string) => { const t = new Date(iso).toLocaleTimeString("en-GB", { timeZone: d.timezone, hour12: false }); const [h, mi] = t.split(":").map(Number); return (h ?? 0) + (mi ?? 0) / 60; };
   return (
     <div className="space-y-4">
       <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-44 bg-card" />

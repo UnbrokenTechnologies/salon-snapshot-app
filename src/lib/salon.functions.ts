@@ -6,7 +6,7 @@ import { z } from "zod";
 
 export const getCatalogue = createServerFn({ method: "GET" }).handler(async () => {
   const { rpc } = await import("./salon-db.server");
-  return rpc<Record<string, any>>("salon_catalogue");
+  return rpc<any>("salon_catalogue");
 });
 
 const availabilitySchema = z.object({
@@ -20,7 +20,7 @@ export const getAvailability = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => availabilitySchema.parse(d))
   .handler(async ({ data }) => {
     const { rpc } = await import("./salon-db.server");
-    return rpc<Record<string, any>>("salon_availability", {
+    return rpc<any>("salon_availability", {
       p_branch: data.branchId,
       p_variant_ids: data.variantIds,
       p_date: data.date,
@@ -65,7 +65,7 @@ export const createHold = createServerFn({ method: "POST" })
       p_marketing: data.customer.marketing ?? false,
     });
 
-    return rpc<Record<string, any>>("salon_hold_booking", {
+    return rpc<any>("salon_hold_booking", {
       p_branch: data.branchId,
       p_customer_id: customer.id,
       p_user: userId,
@@ -81,7 +81,7 @@ export const confirmHold = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { rpc } = await import("./salon-db.server");
     const { getSupabaseUserId } = await import("./salon-auth.server");
-    return rpc<Record<string, any>>("salon_confirm_booking", {
+    return rpc<any>("salon_confirm_booking", {
       p_appointment: data.appointmentId,
       p_user: await getSupabaseUserId(),
     });
@@ -91,7 +91,7 @@ export const getAppointment = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ appointmentId: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { rpc } = await import("./salon-db.server");
-    return rpc<Record<string, any>>("salon_appointment_detail", {
+    return rpc<any>("salon_appointment_detail", {
       p_appointment: data.appointmentId,
     });
   });
@@ -102,7 +102,7 @@ export const getMyAccount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { rpc } = await import("./salon-db.server");
-    return rpc<Record<string, any>>("salon_my_account", { p_user: context.userId });
+    return rpc<any>("salon_my_account", { p_user: context.userId });
   });
 
 export const saveMyProfile = createServerFn({ method: "POST" })
@@ -152,7 +152,7 @@ export const getAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { rpc } = await import("./salon-db.server");
-    return rpc<Record<string, any>>("salon_access", { p_user: context.userId });
+    return rpc<any>("salon_access", { p_user: context.userId });
   });
 
 export const claimOwner = createServerFn({ method: "POST" })
@@ -180,7 +180,7 @@ function managed<TInput extends z.ZodTypeAny, TOut>(
   run: (
     data: z.infer<TInput>,
     ctx: { userId: string; access: any; rpc: typeof import("./salon-db.server").rpc },
-  ) => Promise<TOut>,
+  ) => Promise<any>,
 ) {
   return createServerFn({ method: "POST" })
     .middleware([requireSupabaseAuth])
@@ -195,11 +195,11 @@ function managed<TInput extends z.ZodTypeAny, TOut>(
 const branchDate = z.object({ branchId: z.string().uuid(), date: z.string() });
 
 export const getDashboard = managed(branchDate, (d, { rpc }) =>
-  rpc<Record<string, any>>("salon_dashboard", { p_branch: d.branchId, p_date: d.date }),
+  rpc<any>("salon_dashboard", { p_branch: d.branchId, p_date: d.date }),
 );
 
 export const getCalendar = managed(branchDate, (d, { rpc }) =>
-  rpc<Record<string, any>>("salon_calendar", { p_branch: d.branchId, p_date: d.date }),
+  rpc<any>("salon_calendar", { p_branch: d.branchId, p_date: d.date }),
 );
 
 export const setAppointmentStatus = managed(
@@ -226,7 +226,7 @@ export const listCustomers = managed(
     offset: z.number().int().min(0).default(0),
   }),
   (d, { rpc }) =>
-    rpc<Record<string, any>>("salon_customers", {
+    rpc<any>("salon_customers", {
       p_branch: d.branchId,
       p_search: d.search,
       p_limit: d.limit,
@@ -237,7 +237,7 @@ export const listCustomers = managed(
 export const getCustomerDetail = managed(
   z.object({ branchId: z.string().uuid(), customerId: z.string().uuid() }),
   (d, { rpc, access }) =>
-    rpc<Record<string, any>>("salon_customer_detail", {
+    rpc<any>("salon_customer_detail", {
       p_customer: d.customerId,
       p_include_private: (access?.permissions ?? []).includes("customer.read_private"),
     }),
@@ -252,7 +252,7 @@ export const listInvoices = managed(
     offset: z.number().int().min(0).default(0),
   }),
   (d, { rpc }) =>
-    rpc<Record<string, any>>("salon_invoices", {
+    rpc<any>("salon_invoices", {
       p_branch: d.branchId,
       p_status: d.status,
       p_search: d.search,
@@ -263,7 +263,7 @@ export const listInvoices = managed(
 
 export const getInvoice = managed(
   z.object({ branchId: z.string().uuid(), invoiceId: z.string().uuid() }),
-  (d, { rpc }) => rpc<Record<string, any>>("salon_invoice_detail", { p_invoice: d.invoiceId }),
+  (d, { rpc }) => rpc<any>("salon_invoice_detail", { p_invoice: d.invoiceId }),
 );
 
 export const createInvoice = managed(
@@ -287,7 +287,7 @@ export const createInvoice = managed(
       .min(1),
   }),
   (d, { rpc, userId }) =>
-    rpc<Record<string, any>>("salon_create_invoice", {
+    rpc<any>("salon_create_invoice", {
       p_branch: d.branchId,
       p_customer: d.customerId,
       p_appointment: d.appointmentId ?? null,
@@ -299,7 +299,7 @@ export const createInvoice = managed(
 export const issueInvoice = managed(
   z.object({ branchId: z.string().uuid(), invoiceId: z.string().uuid() }),
   (d, { rpc, userId }) =>
-    rpc<Record<string, any>>("salon_issue_invoice", { p_invoice: d.invoiceId, p_user: userId }),
+    rpc<any>("salon_issue_invoice", { p_invoice: d.invoiceId, p_user: userId }),
 );
 
 export const recordPayment = managed(
@@ -312,7 +312,7 @@ export const recordPayment = managed(
     idempotencyKey: z.string().min(8).max(80),
   }),
   (d, { rpc, userId }) =>
-    rpc<Record<string, any>>("salon_record_payment", {
+    rpc<any>("salon_record_payment", {
       p_branch: d.branchId,
       p_invoice: d.invoiceId,
       p_amount: d.amount,
@@ -333,7 +333,7 @@ export const listExpenses = managed(
     offset: z.number().int().min(0).default(0),
   }),
   (d, { rpc }) =>
-    rpc<Record<string, any>>("salon_expenses", {
+    rpc<any>("salon_expenses", {
       p_branch: d.branchId,
       p_status: d.status,
       p_from: d.from || null,
@@ -408,11 +408,11 @@ export const payExpense = managed(
 const branchOnly = z.object({ branchId: z.string().uuid() });
 
 export const getInventory = managed(branchOnly, (d, { rpc }) =>
-  rpc<Record<string, any>>("salon_inventory", { p_branch: d.branchId }),
+  rpc<any>("salon_inventory", { p_branch: d.branchId }),
 );
 
 export const getTeam = managed(branchOnly, (d, { rpc }) =>
-  rpc<Record<string, any>>("salon_team", { p_branch: d.branchId }),
+  rpc<any>("salon_team", { p_branch: d.branchId }),
 );
 
 export const clockStaff = managed(
@@ -421,7 +421,7 @@ export const clockStaff = managed(
 );
 
 export const getCashRegister = managed(branchOnly, (d, { rpc }) =>
-  rpc<Record<string, any>>("salon_cash_register", { p_branch: d.branchId }),
+  rpc<any>("salon_cash_register", { p_branch: d.branchId }),
 );
 
 export const cashAction = managed(
@@ -432,7 +432,7 @@ export const cashAction = managed(
     reason: z.string().max(200).optional(),
   }),
   (d, { rpc, userId }) =>
-    rpc<Record<string, any>>("salon_cash_action", {
+    rpc<any>("salon_cash_action", {
       p_branch: d.branchId,
       p_user: userId,
       p_action: d.action,
@@ -442,9 +442,9 @@ export const cashAction = managed(
 );
 
 export const getAdminOverview = managed(branchOnly, (d, { rpc }) =>
-  rpc<Record<string, any>>("salon_admin_overview", { p_branch: d.branchId }),
+  rpc<any>("salon_admin_overview", { p_branch: d.branchId }),
 );
 
 export const getAdminCatalogue = managed(branchOnly, (d, { rpc }) =>
-  rpc<Record<string, any>>("salon_catalogue_admin", { p_branch: d.branchId }),
+  rpc<any>("salon_catalogue_admin", { p_branch: d.branchId }),
 );
