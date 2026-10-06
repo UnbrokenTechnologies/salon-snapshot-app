@@ -115,7 +115,7 @@ function BookPage() {
         </ol>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_300px]">
-          <div className="surface p-6">
+          <div className="surface min-w-0 p-6">
             {isPending && <Skeleton className="h-60" />}
 
             {!isPending && step === 0 && (
