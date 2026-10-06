@@ -41,7 +41,7 @@ function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: String(f.get("email")), password: String(f.get("password")) });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     navigate({ to: safeNext(next), replace: true });
   }
 
@@ -55,14 +55,14 @@ function AuthPage() {
       options: { emailRedirectTo: window.location.origin + safeNext(next), data: { full_name: String(f.get("name")) } },
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setSent(true);
   }
 
   async function google() {
     sessionStorage.setItem("auth_next", safeNext(next));
     const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-    if (result.error) return toast.error("Google sign-in failed. Please try again.");
+    if (result.error) { toast.error("Google sign-in failed. Please try again."); return; }
     if (result.redirected) return;
     navigate({ to: safeNext(next), replace: true });
   }

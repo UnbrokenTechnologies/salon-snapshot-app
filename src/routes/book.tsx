@@ -60,7 +60,7 @@ function BookPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (user) setDetails((d) => ({ ...d, email: d.email || user.email || "", fullName: d.fullName || (user.user_metadata?.full_name ?? "") }));
+    if (user) setDetails((d) => ({ ...d, email: d.email || user.email || "", fullName: d.fullName || (user.user_metadata?.["full_name"] ?? "") }));
   }, [user]);
 
   useEffect(() => {
