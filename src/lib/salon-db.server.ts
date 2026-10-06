@@ -26,7 +26,7 @@ function getClient(): SupabaseClient {
   return cached;
 }
 
-export async function rpc<T = unknown>(
+export async function rpc<T = any>(
   name: string,
   args: Record<string, unknown> = {},
 ): Promise<T> {
