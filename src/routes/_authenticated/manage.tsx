@@ -9,10 +9,12 @@ import {
 } from "lucide-react";
 import {
   getAccess, claimOwner, getDashboard, getCalendar, setAppointmentStatus, listCustomers,
-  listInvoices, listExpenses, saveExpense, transitionExpense, getInventory, getTeam,
+  listExpenses, saveExpense, transitionExpense, getInventory, getTeam,
   getCashRegister, cashAction, clockStaff,
 } from "@/lib/salon.functions";
 import { Button } from "@/components/ui/button";
+import { Billing } from "@/components/manage/billing";
+import { useNavigate } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,13 +35,14 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/_authenticated/manage")({
-  validateSearch: z.object({ tab: z.enum(TABS.map((t) => t.id) as [Tab, ...Tab[]]).optional() }),
+  validateSearch: z.object({ tab: z.enum(TABS.map((t) => t.id) as [Tab, ...Tab[]]).optional(), checkout: z.string().uuid().optional() }),
   head: () => ({ meta: [{ title: "Management — Aurelia Unisex Salon" }, { name: "description", content: "Salon operations: appointments, billing, expenses, inventory and team." }, { property: "og:title", content: "Aurelia management" }, { property: "og:description", content: "Salon operations panel." }] }),
   component: Manage,
 });
 
 function Manage() {
-  const { tab = "dashboard" } = Route.useSearch();
+  const { tab = "dashboard", checkout } = Route.useSearch();
+  const navigate = useNavigate();
   const fetchAccess = useServerFn(getAccess);
   const claim = useServerFn(claimOwner);
   const qc = useQueryClient();
@@ -102,7 +105,7 @@ function Manage() {
           {tab === "dashboard" && <Dashboard branchId={branch} />}
           {tab === "calendar" && <CalendarView branchId={branch} />}
           {tab === "customers" && <Customers branchId={branch} />}
-          {tab === "billing" && <Billing branchId={branch} />}
+          {tab === "billing" && <Billing branchId={branch} checkoutId={checkout} onCheckoutDone={() => checkout && navigate({ to: "/manage", search: { tab: "billing" }, replace: true })} />}
           {tab === "expenses" && <Expenses branchId={branch} />}
           {tab === "cash" && <Cash branchId={branch} />}
           {tab === "inventory" && <Inventory branchId={branch} />}
@@ -128,7 +131,7 @@ function StatusActions({ branchId, appt }: { branchId: string; appt: any }) {
     onError: (e) => toast.error(friendlyError(e)),
   });
   const next: Record<string, string[]> = { held: ["confirmed", "cancelled"], confirmed: ["checked_in", "no_show", "cancelled"], checked_in: ["in_progress"], in_progress: ["completed"] };
-  return <div className="flex flex-wrap gap-1">{(next[appt.status] ?? []).map((s) => <Button key={s} size="sm" variant={s === "cancelled" || s === "no_show" ? "ghost" : "outline"} disabled={m.isPending} onClick={() => m.mutate(s)}>{statusLabel(s)}</Button>)}</div>;
+  return <div className="flex flex-wrap gap-1">{appt.status === "completed" && <Button size="sm" asChild><Link to="/manage" search={{ tab: "billing", checkout: appt.id }}>Checkout</Link></Button>}{(next[appt.status] ?? []).map((s) => <Button key={s} size="sm" variant={s === "cancelled" || s === "no_show" ? "ghost" : "outline"} disabled={m.isPending} onClick={() => m.mutate(s)}>{statusLabel(s)}</Button>)}</div>;
 }
 
 function Dashboard({ branchId }: { branchId: string }) {
@@ -236,27 +239,6 @@ function Customers({ branchId }: { branchId: string }) {
 function Pager({ total, page, setPage }: { total: number; page: number; setPage: (n: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / 25));
   return <div className="flex items-center justify-between border-t border-border p-3 text-xs text-muted-foreground"><span>{total} records</span><div className="flex gap-1"><Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>Prev</Button><span className="px-2 py-1.5">{page + 1}/{pages}</span><Button size="sm" variant="ghost" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</Button></div></div>;
-}
-
-function Billing({ branchId }: { branchId: string }) {
-  const fn = useServerFn(listInvoices);
-  const [status, setStatus] = useState(""); const [page, setPage] = useState(0);
-  const q = useQuery({ queryKey: ["invoices", branchId, status, page], queryFn: () => fn({ data: { branchId, status, limit: 25, offset: page * 25 } }) });
-  return (
-    <div className="space-y-4">
-      <div className="flex gap-2">{["", "draft", "issued", "void"].map((s) => <Button key={s} size="sm" variant={status === s ? "default" : "outline"} onClick={() => { setStatus(s); setPage(0); }}>{s ? statusLabel(s) : "All"}</Button>)}</div>
-      {q.isPending ? <Loading /> : q.isError ? <Err /> : (
-        <div className="surface overflow-x-auto">
-          <Table><TableHeader><TableRow><TableHead>Number</TableHead><TableHead>Customer</TableHead><TableHead>Issued</TableHead><TableHead>Total</TableHead><TableHead>Paid</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-            <TableBody>
-              {q.data!.rows.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No invoices yet. Invoices are created at checkout after a service.</TableCell></TableRow>}
-              {q.data!.rows.map((i: any) => <TableRow key={i.id}><TableCell>{i.number ?? "Draft"}</TableCell><TableCell>{i.customer}</TableCell><TableCell>{dayAt(i.issued_at)}</TableCell><TableCell>{inr(i.total)}</TableCell><TableCell>{inr(i.paid)}</TableCell><TableCell><Badge variant="secondary">{statusLabel(i.payment_state)}</Badge></TableCell></TableRow>)}
-            </TableBody></Table>
-          <Pager total={q.data!.total} page={page} setPage={setPage} />
-        </div>
-      )}
-    </div>
-  );
 }
 
 function Expenses({ branchId }: { branchId: string }) {
