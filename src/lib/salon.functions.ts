@@ -457,3 +457,82 @@ export const getAppointmentForCheckout = managed(
     return appt;
   },
 );
+
+function requireRole(access: any, roles: string[]) {
+  const mine: string[] = access?.roles ?? [];
+  if (!mine.some((r) => roles.includes(r))) throw new Error("NOT_ALLOWED");
+}
+
+export const voidInvoice = managed(
+  z.object({ branchId: z.string().uuid(), invoiceId: z.string().uuid(), reason: z.string().trim().min(3).max(300) }),
+  async (d, { rpc, userId, access }) => {
+    requireRole(access, ["owner", "manager", "accounts"]);
+    const inv = await rpc<any>("salon_invoice_detail", { p_invoice: d.invoiceId });
+    if (!inv || inv.invoice?.branch_id !== d.branchId) throw new Error("NOT_FOUND");
+    return rpc<any>("salon_void_invoice", { p_invoice: d.invoiceId, p_user: userId, p_reason: d.reason });
+  },
+);
+
+const variantSchema = z.object({
+  id: z.string().uuid().optional().nullable(),
+  name: z.string().trim().min(1).max(80),
+  price: z.number().min(0).max(1000000),
+  duration_minutes: z.number().int().min(5).max(600),
+  buffer_minutes: z.number().int().min(0).max(120),
+  tax_rate: z.number().min(0).max(100),
+  tax_inclusive: z.boolean(),
+  online_bookable: z.boolean(),
+  active: z.boolean(),
+});
+
+export const saveService = managed(
+  z.object({
+    branchId: z.string().uuid(),
+    service: z.object({
+      id: z.string().uuid().optional().nullable(),
+      category_id: z.string().uuid(),
+      name: z.string().trim().min(2).max(120),
+      description: z.string().trim().max(1000).optional().default(""),
+      audience: z.enum(["unisex", "men", "women", "children"]),
+      active: z.boolean(),
+      variants: z.array(variantSchema).min(1).max(20),
+    }),
+  }),
+  async (d, { rpc, userId, access }) => {
+    requireRole(access, ["owner", "manager"]);
+    return rpc("salon_save_service", { p_branch: d.branchId, p_user: userId, p_payload: d.service });
+  },
+);
+
+const time = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/);
+export const saveSettings = managed(
+  z.object({
+    branchId: z.string().uuid(),
+    branch: z.object({
+      name: z.string().trim().min(2).max(120),
+      phone: z.string().trim().max(30).optional().default(""),
+      address: z.object({ line1: z.string().trim().max(200), city: z.string().trim().max(80), postal_code: z.string().trim().max(12) }),
+      booking_policy: z.object({
+        hold_minutes: z.number().int().min(5).max(60),
+        deposit_percent: z.number().min(0).max(100),
+        cancellation_hours: z.number().int().min(0).max(168),
+      }),
+    }),
+    hours: z.array(z.object({ weekday: z.number().int().min(0).max(6), opens_at: time, closes_at: time }))
+      .max(7)
+      .refine((hs) => hs.every((h) => h.closes_at > h.opens_at), "Closing time must be after opening time")
+      .refine((hs) => new Set(hs.map((h) => h.weekday)).size === hs.length, "Duplicate day"),
+    company: z.object({
+      company_name: z.string().trim().min(2).max(120),
+      legal_name: z.string().trim().max(160).optional().default(""),
+      email: z.string().trim().email().or(z.literal("")),
+      phone: z.string().trim().max(30).optional().default(""),
+      tax_registration: z.string().trim().max(30).optional().default(""),
+    }),
+  }),
+  async (d, { rpc, userId, access }) => {
+    requireRole(access, ["owner", "manager"]);
+    const { branchId, ...payload } = d;
+    return rpc<any>("salon_save_settings", { p_branch: branchId, p_user: userId, p_payload: payload });
+  },
+);
