@@ -32,7 +32,7 @@ function lineMath(l: Line) {
 const newKey = () => Math.random().toString(36).slice(2);
 const select = "w-full rounded-md border bg-background px-2 py-1.5 text-sm";
 
-export function Billing({ branchId, checkoutId, onCheckoutDone }: { branchId: string; checkoutId?: string; onCheckoutDone: () => void }) {
+export function Billing({ branchId, checkoutId, onCheckoutDone }: { branchId: string; checkoutId?: string | undefined; onCheckoutDone: () => void }) {
   const fn = useServerFn(listInvoices);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
@@ -96,7 +96,7 @@ export function Billing({ branchId, checkoutId, onCheckoutDone }: { branchId: st
   );
 }
 
-function NewInvoiceDialog({ branchId, appointmentId, onClose, onCreated }: { branchId: string; appointmentId?: string; onClose: () => void; onCreated: (id: string) => void }) {
+function NewInvoiceDialog({ branchId, appointmentId, onClose, onCreated }: { branchId: string; appointmentId?: string | undefined; onClose: () => void; onCreated: (id: string) => void }) {
   const checkoutFn = useServerFn(getAppointmentForCheckout);
   const customersFn = useServerFn(listCustomers);
   const inventoryFn = useServerFn(getInventory);

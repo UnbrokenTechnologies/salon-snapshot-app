@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import {
   getAccess, claimOwner, getDashboard, getCalendar, setAppointmentStatus, listCustomers,
-  listInvoices, listExpenses, saveExpense, transitionExpense, getInventory, getTeam,
+  listExpenses, saveExpense, transitionExpense, getInventory, getTeam,
   getCashRegister, cashAction, clockStaff,
 } from "@/lib/salon.functions";
 import { Button } from "@/components/ui/button";
