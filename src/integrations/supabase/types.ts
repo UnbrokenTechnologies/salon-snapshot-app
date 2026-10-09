@@ -167,6 +167,14 @@ export type Database = {
         Args: { p_branch: string; p_payload: Json; p_user: string }
         Returns: Json
       }
+      salon_save_service: {
+        Args: { p_branch: string; p_payload: Json; p_user: string }
+        Returns: Json
+      }
+      salon_save_settings: {
+        Args: { p_branch: string; p_payload: Json; p_user: string }
+        Returns: Json
+      }
       salon_set_appointment_status: {
         Args: {
           p_appointment: string
@@ -187,6 +195,10 @@ export type Database = {
           p_phone: string
           p_user: string
         }
+        Returns: Json
+      }
+      salon_void_invoice: {
+        Args: { p_invoice: string; p_reason: string; p_user: string }
         Returns: Json
       }
     }
