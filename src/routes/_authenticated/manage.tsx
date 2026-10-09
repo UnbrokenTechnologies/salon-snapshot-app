@@ -5,7 +5,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import {
-  BarChart3, CalendarDays, Receipt, Scissors, Users, Wallet, Package, UserCog, Banknote,
+  BarChart3, CalendarDays, Sparkles, Settings, Receipt, Scissors, Users, Wallet, Package, UserCog, Banknote,
 } from "lucide-react";
 import {
   getAccess, claimOwner, getDashboard, getCalendar, setAppointmentStatus, listCustomers,
@@ -14,6 +14,8 @@ import {
 } from "@/lib/salon.functions";
 import { Button } from "@/components/ui/button";
 import { Billing } from "@/components/manage/billing";
+import { CatalogueEditor } from "@/components/manage/catalogue";
+import { SettingsEditor } from "@/components/manage/settings";
 import { useNavigate } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -31,6 +33,8 @@ const TABS = [
   { id: "cash", label: "Cash register", icon: Banknote },
   { id: "inventory", label: "Inventory", icon: Package },
   { id: "team", label: "Team", icon: UserCog },
+  { id: "services", label: "Services & prices", icon: Sparkles },
+  { id: "settings", label: "Settings", icon: Settings },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -105,11 +109,13 @@ function Manage() {
           {tab === "dashboard" && <Dashboard branchId={branch} />}
           {tab === "calendar" && <CalendarView branchId={branch} />}
           {tab === "customers" && <Customers branchId={branch} />}
-          {tab === "billing" && <Billing branchId={branch} checkoutId={checkout} onCheckoutDone={() => checkout && navigate({ to: "/manage", search: { tab: "billing" }, replace: true })} />}
+          {tab === "billing" && <Billing branchId={branch} checkoutId={checkout} canVoid={a.roles.some((r: string) => ["owner", "manager", "accounts"].includes(r))} onCheckoutDone={() => checkout && navigate({ to: "/manage", search: { tab: "billing" }, replace: true })} />}
           {tab === "expenses" && <Expenses branchId={branch} />}
           {tab === "cash" && <Cash branchId={branch} />}
           {tab === "inventory" && <Inventory branchId={branch} />}
           {tab === "team" && <Team branchId={branch} />}
+          {tab === "services" && <CatalogueEditor branchId={branch} canEdit={a.roles.some((r: string) => ["owner", "manager"].includes(r))} />}
+          {tab === "settings" && <SettingsEditor branchId={branch} canEdit={a.roles.some((r: string) => ["owner", "manager"].includes(r))} />}
         </div>
       </main>
     </div>
