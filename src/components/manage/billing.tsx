@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Download, Plus, Printer, Trash2 } from "lucide-react";
+import { Ban, Download, Plus, Printer, Trash2 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import {
   createInvoice, getAppointmentForCheckout, getInventory, getInvoice, issueInvoice,
-  listCustomers, listInvoices, recordPayment,
+  listCustomers, listInvoices, recordPayment, voidInvoice,
 } from "@/lib/salon.functions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +33,7 @@ function lineMath(l: Line) {
 const newKey = () => Math.random().toString(36).slice(2);
 const select = "w-full rounded-md border bg-background px-2 py-1.5 text-sm";
 
-export function Billing({ branchId, checkoutId, onCheckoutDone }: { branchId: string; checkoutId?: string | undefined; onCheckoutDone: () => void }) {
+export function Billing({ branchId, checkoutId, onCheckoutDone, canVoid }: { branchId: string; checkoutId?: string | undefined; onCheckoutDone: () => void; canVoid: boolean }) {
   const fn = useServerFn(listInvoices);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
@@ -71,7 +72,7 @@ export function Billing({ branchId, checkoutId, onCheckoutDone }: { branchId: st
                   <TableCell>{inr(i.total)}</TableCell>
                   <TableCell>{inr(i.paid)}</TableCell>
                   <TableCell>{i.status === "issued" ? inr(i.balance) : "—"}</TableCell>
-                  <TableCell><Badge variant={i.payment_state === "paid" ? "default" : "secondary"}>{i.status === "draft" ? "Draft" : statusLabel(i.payment_state)}</Badge></TableCell>
+                  <TableCell><Badge variant={i.payment_state === "paid" ? "default" : i.status === "void" ? "destructive" : "secondary"}>{i.status === "draft" ? "Draft" : statusLabel(i.payment_state)}</Badge></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -91,7 +92,7 @@ export function Billing({ branchId, checkoutId, onCheckoutDone }: { branchId: st
           onCreated={(id) => { setCreating(false); onCheckoutDone(); setOpenId(id); }}
         />
       )}
-      {openId && <InvoiceDialog branchId={branchId} invoiceId={openId} onClose={() => setOpenId(null)} />}
+      {openId && <InvoiceDialog branchId={branchId} invoiceId={openId} canVoid={canVoid} onClose={() => setOpenId(null)} />}
     </div>
   );
 }
@@ -231,7 +232,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return <div className="flex justify-between text-muted-foreground"><span>{label}</span><span className="text-foreground">{value}</span></div>;
 }
 
-function InvoiceDialog({ branchId, invoiceId, onClose }: { branchId: string; invoiceId: string; onClose: () => void }) {
+function InvoiceDialog({ branchId, invoiceId, onClose, canVoid }: { branchId: string; invoiceId: string; onClose: () => void; canVoid: boolean }) {
   const getFn = useServerFn(getInvoice);
   const issueFn = useServerFn(issueInvoice);
   const payFn = useServerFn(recordPayment);
@@ -241,12 +242,21 @@ function InvoiceDialog({ branchId, invoiceId, onClose }: { branchId: string; inv
   const [method, setMethod] = useState<"cash" | "card" | "upi" | "bank_transfer">("cash");
   const [reference, setReference] = useState("");
   const [payKey, setPayKey] = useState(() => crypto.randomUUID());
+  const voidFn = useServerFn(voidInvoice);
+  const [voiding, setVoiding] = useState(false);
+  const [voidReason, setVoidReason] = useState("");
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["invoice", invoiceId] }); qc.invalidateQueries({ queryKey: ["invoices"] }); qc.invalidateQueries({ queryKey: ["dash"] }); qc.invalidateQueries({ queryKey: ["cash"] }); };
   const issueM = useMutation({ mutationFn: () => issueFn({ data: { branchId, invoiceId } }), onSuccess: () => { toast.success("Invoice issued"); refresh(); }, onError: (e) => toast.error(friendlyError(e)) });
   const payM = useMutation({
     mutationFn: () => payFn({ data: { branchId, invoiceId, amount: Number(amount), method, reference, idempotencyKey: payKey } }),
     onSuccess: () => { toast.success("Payment recorded"); setAmount(""); setReference(""); setPayKey(crypto.randomUUID()); refresh(); },
+    onError: (e) => toast.error(friendlyError(e)),
+  });
+
+  const voidM = useMutation({
+    mutationFn: () => voidFn({ data: { branchId, invoiceId, reason: voidReason.trim() } }),
+    onSuccess: () => { toast.success("Invoice voided"); setVoiding(false); setVoidReason(""); refresh(); },
     onError: (e) => toast.error(friendlyError(e)),
   });
 
@@ -268,6 +278,13 @@ function InvoiceDialog({ branchId, invoiceId, onClose }: { branchId: string; inv
                 <Badge variant="secondary">{inv.status === "issued" ? (balance <= 0 ? "Paid" : Number(d.paid) > 0 ? "Partially paid" : "Unpaid") : statusLabel(inv.status)}</Badge>
               </DialogTitle>
             </DialogHeader>
+            {inv.status === "void" && (
+              <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                <p className="font-medium text-destructive">Voided {inv.voided_at ? dateTimeAt(inv.voided_at) : ""}</p>
+                {inv.void_reason && <p className="mt-1 text-muted-foreground">Reason: {inv.void_reason}</p>}
+                <p className="mt-1 text-xs text-muted-foreground">Kept for your records. It no longer counts toward sales and can't take payments.</p>
+              </div>
+            )}
             <div className="grid gap-4 text-sm sm:grid-cols-2">
               <div><p className="eyebrow">Billed to</p><p className="mt-1 font-medium">{d.customer?.full_name}</p><p className="text-muted-foreground">{d.customer?.phone} {d.customer?.email && `· ${d.customer.email}`}</p></div>
               <div className="sm:text-right"><p className="eyebrow">Studio</p><p className="mt-1 font-medium">{d.branch?.name}</p><p className="text-muted-foreground">{inv.issued_at ? `Issued ${dateTimeAt(inv.issued_at)}` : "Not issued yet"}</p></div>
@@ -318,7 +335,25 @@ function InvoiceDialog({ branchId, invoiceId, onClose }: { branchId: string; inv
               </form>
             )}
 
-            {inv.status === "issued" && (
+            {canVoid && inv.status !== "void" && (
+              voiding ? (
+                <form className="space-y-2 rounded-md border border-destructive/40 p-4" onSubmit={(e) => { e.preventDefault(); voidM.mutate(); }}>
+                  <Label>Why is this invoice being voided?</Label>
+                  <Textarea required minLength={3} maxLength={300} value={voidReason} onChange={(e) => setVoidReason(e.target.value)} placeholder="e.g. Billed to the wrong customer" />
+                  <p className="text-xs text-muted-foreground">The invoice and its number are kept for your records. This can't be undone{inv.status === "issued" ? "; create a new invoice if the customer still needs to be billed" : ""}.</p>
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="ghost" onClick={() => setVoiding(false)}>Keep invoice</Button>
+                    <Button type="submit" variant="destructive" disabled={voidM.isPending || voidReason.trim().length < 3}>{voidM.isPending ? "Voiding…" : "Void invoice"}</Button>
+                  </div>
+                </form>
+              ) : Number(d.paid) > 0 ? (
+                <p className="text-xs text-muted-foreground">This invoice has payments recorded, so it can't be voided.</p>
+              ) : (
+                <div className="flex justify-start"><Button variant="ghost" className="text-destructive" onClick={() => setVoiding(true)}><Ban className="mr-1 h-4 w-4" />Void invoice</Button></div>
+              )
+            )}
+
+            {(inv.status === "issued" || (inv.status === "void" && inv.number)) && (
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="outline" onClick={() => printReceipt(d)}><Printer className="mr-1 h-4 w-4" />Print / save as PDF</Button>
                 <Button variant="outline" onClick={() => downloadReceipt(d)}><Download className="mr-1 h-4 w-4" />Download receipt</Button>
@@ -356,16 +391,16 @@ td{padding:6px 4px;border-bottom:1px solid #E3E7E2}.r{text-align:right}
 .stamp{display:inline-block;margin-top:16px;padding:4px 10px;border:1px solid #183D35;color:#183D35;font-family:Arial,sans-serif;font-size:12px;letter-spacing:.1em}
 @media print{body{margin:0}}
 </style></head><body>
-<div class="head"><div><h1>${esc(company.legal_name ?? company.trade_name ?? "Aurelia Unisex Salon")}</h1>
+<div class="head"><div><h1>${esc(company.legal_name || company.company_name || "Aurelia Unisex Salon")}</h1>
 <div class="muted">${esc(d.branch?.name)}${addr ? " · " + esc(addr) : ""}${d.branch?.phone ? " · " + esc(d.branch.phone) : ""}</div>
-${company.tax_id ? `<div class="muted">GSTIN ${esc(company.tax_id)}</div>` : ""}</div>
+${company.tax_registration ? `<div class="muted">GSTIN ${esc(company.tax_registration)}</div>` : ""}</div>
 <div style="text-align:right"><div class="muted">TAX INVOICE / RECEIPT</div><div style="font-size:18px">${esc(inv.number)}</div><div class="muted">${esc(dateTimeAt(inv.issued_at))}</div></div></div>
 <div class="muted">Billed to</div><div>${esc(d.customer?.full_name)}</div><div class="muted">${esc(d.customer?.phone)}${d.customer?.email ? " · " + esc(d.customer.email) : ""}</div>
 <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Discount</th><th class="r">Tax</th><th class="r">Total</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="tot"><div><span>Subtotal</span><span>${inr(inv.subtotal)}</span></div><div><span>Discount</span><span>− ${inr(inv.discount_total)}</span></div><div><span>Tax</span><span>${inr(inv.tax_total)}</span></div>
 <div class="big"><span>Total</span><span>${inr(inv.total)}</span></div><div><span>Paid</span><span>${inr(paid)}</span></div><div class="big"><span>Balance due</span><span>${inr(balance)}</span></div></div>
 ${pays ? `<table><thead><tr><th>Payment date</th><th>Method</th><th class="r">Amount</th></tr></thead><tbody>${pays}</tbody></table>` : ""}
-<div class="stamp">${balance <= 0 ? "PAID IN FULL" : paid > 0 ? "PARTIALLY PAID" : "PAYMENT DUE"}</div>
+<div class="stamp">${inv.status === "void" ? "VOID — NOT PAYABLE" + (inv.void_reason ? " · " + esc(inv.void_reason) : "") : balance <= 0 ? "PAID IN FULL" : paid > 0 ? "PARTIALLY PAID" : "PAYMENT DUE"}</div>
 <p class="muted" style="margin-top:28px">Thank you for visiting. This is a computer-generated receipt.</p>
 </body></html>`;
 }
