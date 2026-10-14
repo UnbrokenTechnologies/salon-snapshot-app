@@ -21,9 +21,11 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-6 px-5 py-4">
         <Link to="/" className="flex items-center gap-2.5">
-          <Scissors className="h-5 w-5 text-gold" strokeWidth={1.5} />
-          <span className="font-display text-xl tracking-tight">Aurelia</span>
-          <span className="eyebrow hidden sm:inline">Unisex Salon</span>
+          <img
+            src="/salon-logo-h-bg.png"
+            alt="Aurelia Unisex Salon"
+            className="h-14 w-auto object-contain"
+          />
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">
