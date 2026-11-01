@@ -114,6 +114,11 @@ function Account() {
 function Stat({ label, value }: { label: string; value: number | string }) {
   return <div className="surface p-5"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-display text-3xl">{value}</p></div>;
 }
-function Empty({ text }: { text: string }) {
-  return <p className="surface p-8 text-center text-sm text-muted-foreground">{text}</p>;
+function Empty({ text, children }: { text: string; children?: React.ReactNode }) {
+  return (
+    <div className="surface flex flex-col items-center gap-3 p-8 text-center">
+      <p className="text-sm text-muted-foreground">{text}</p>
+      {children}
+    </div>
+  );
 }
