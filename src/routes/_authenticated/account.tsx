@@ -85,7 +85,11 @@ function Account() {
                 ))}
               </TabsContent>
               <TabsContent value="plans" className="mt-4 space-y-3">
-                {(data.plans ?? []).length === 0 && <Empty text="No memberships or packages." />}
+                {(data.plans ?? []).length === 0 && (
+                  <Empty text="No memberships or packages.">
+                    <Button asChild size="sm" variant="outline"><Link to="/memberships">Browse memberships & packages</Link></Button>
+                  </Empty>
+                )}
                 {(data.plans ?? []).map((p: any) => (
                   <div key={p.id} className="surface flex justify-between p-5 text-sm"><div><p className="font-medium">{p.name}</p><p className="text-xs text-muted-foreground">Expires {dayAt(p.expires_on)}</p></div><Badge variant="secondary">{statusLabel(p.status)}</Badge></div>
                 ))}
