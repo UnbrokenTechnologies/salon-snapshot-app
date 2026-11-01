@@ -85,7 +85,11 @@ function Account() {
                 ))}
               </TabsContent>
               <TabsContent value="plans" className="mt-4 space-y-3">
-                {(data.plans ?? []).length === 0 && <Empty text="No memberships or packages." />}
+                {(data.plans ?? []).length === 0 && (
+                  <Empty text="No memberships or packages.">
+                    <Button asChild size="sm" variant="outline"><Link to="/memberships">Browse memberships & packages</Link></Button>
+                  </Empty>
+                )}
                 {(data.plans ?? []).map((p: any) => (
                   <div key={p.id} className="surface flex justify-between p-5 text-sm"><div><p className="font-medium">{p.name}</p><p className="text-xs text-muted-foreground">Expires {dayAt(p.expires_on)}</p></div><Badge variant="secondary">{statusLabel(p.status)}</Badge></div>
                 ))}
@@ -110,6 +114,11 @@ function Account() {
 function Stat({ label, value }: { label: string; value: number | string }) {
   return <div className="surface p-5"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-display text-3xl">{value}</p></div>;
 }
-function Empty({ text }: { text: string }) {
-  return <p className="surface p-8 text-center text-sm text-muted-foreground">{text}</p>;
+function Empty({ text, children }: { text: string; children?: React.ReactNode }) {
+  return (
+    <div className="surface flex flex-col items-center gap-3 p-8 text-center">
+      <p className="text-sm text-muted-foreground">{text}</p>
+      {children}
+    </div>
+  );
 }
